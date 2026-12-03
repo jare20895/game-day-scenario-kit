@@ -1,0 +1,24 @@
+# Synthetic game day scenario: the primary database is failed over to its replica in staging. Not from a real system.
+title: Orders service rides through a database failover
+hypothesis: A managed failover promotes the replica within 60 seconds; the orders service reconnects on its own, write errors stop within two minutes, and no committed order is lost.
+steady_state:
+  - {metric: order write success ratio, expected: "at least 0.999", source: "dashboard: Orders / writes"}
+  - {metric: replication lag, expected: "at most 1 second", source: "dashboard: Orders DB / replication"}
+  - {metric: orders committed in the last hour, expected: "matches the count in the audit table", source: "read-only SQL on the audit table"}
+fault:
+  kind: database-failover
+  target: staging orders database primary
+  description: trigger a managed failover of the staging orders primary to its replica and keep the new primary for 30 minutes
+blast_radius:
+  scope: staging orders service and its database; the staging payment sandbox may see retries
+  max_customers: 0
+duration_min: 30
+abort_criteria:
+  - write errors continue for more than five minutes after the failover
+  - the audit count shows a missing committed order
+  - the replica does not take the primary role within five minutes
+roles:
+  facilitator: Mia
+  injector: Ned
+  observer: Ola
+  communications: Pat

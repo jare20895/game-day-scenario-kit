@@ -1,0 +1,23 @@
+# Synthetic game day scenario: a deliberately broken build is deployed to one canary in staging. Not from a real system.
+title: Canary analysis rolls back a bad deploy
+hypothesis: A build that returns HTTP 500 on one route is deployed to a single canary; automated canary analysis detects it and rolls back within ten minutes, before the rollout reaches a second instance.
+steady_state:
+  - {metric: canary HTTP 5xx ratio, expected: "at most 0.001", source: "dashboard: Web / canary errors"}
+  - {metric: instances on the new build, expected: "exactly 1 (the canary)", source: "deploy tool status (read-only)"}
+fault:
+  kind: bad-deploy
+  target: staging web canary instance
+  description: deploy build game-day-broken, which fails the /cart route, to the staging canary through the normal pipeline
+blast_radius:
+  scope: one staging web instance taking 10% of staging traffic
+  max_customers: 0
+duration_min: 20
+abort_criteria:
+  - the rollout reaches a second instance
+  - no rollback has started 15 minutes after the deploy
+  - errors appear on a route other than /cart
+roles:
+  facilitator: Quinn
+  injector: Ravi
+  observer: Sara
+  communications: Tom

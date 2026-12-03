@@ -1,0 +1,22 @@
+# Synthetic game day scenario: one availability zone is removed from the staging cluster. Not from a real system.
+title: Staging survives the loss of one availability zone
+hypothesis: With three zones, losing one reduces capacity by a third; pods reschedule within five minutes and the API success ratio stays above 99.5%.
+steady_state:
+  - {metric: API success ratio, expected: "at least 0.995", source: "dashboard: API / success"}
+  - {metric: ready pods per zone, expected: "at least 4 in each zone", source: "kubectl get pods (read-only)"}
+fault:
+  kind: zone-loss
+  target: staging zone b
+  description: cordon and drain every node in staging zone b for 20 minutes
+blast_radius:
+  scope: staging only; production is not in scope
+  max_customers: 0
+duration_min: 20
+abort_criteria:
+  - API success ratio drops below 0.98 for three minutes
+  - pods are not rescheduled within ten minutes
+roles:
+  facilitator: Eve
+  injector: Fay
+  observer: Gus
+  communications: Hal

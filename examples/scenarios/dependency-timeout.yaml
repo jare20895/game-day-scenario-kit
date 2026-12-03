@@ -1,0 +1,24 @@
+# Synthetic game day scenario for the game-day-scenario-kit demo. Not from a real system.
+title: Checkout survives a slow fraud check
+hypothesis: When fraud-check responds in two seconds, checkout queues orders and confirms them later; the checkout success ratio stays above 99% and no order is lost.
+steady_state:
+  - {metric: checkout success ratio, expected: "at least 0.99", source: "dashboard: Checkout / success"}
+  - {metric: payments p99 latency, expected: "under 800 ms", source: "dashboard: Payments / latency"}
+  - {metric: orders awaiting confirmation, expected: "under 50", source: "dashboard: Checkout / outbox"}
+fault:
+  kind: dependency-latency
+  target: fraud-check
+  description: add two seconds of latency to fraud-check responses for 15 minutes, on the staging canary only
+blast_radius:
+  scope: the staging canary; no production customers
+  max_customers: 0
+duration_min: 15
+abort_criteria:
+  - checkout success ratio drops below 0.95 for two minutes
+  - any order is missing from the outbox after recovery
+  - the injector cannot remove the fault within five minutes
+roles:
+  facilitator: Ana
+  injector: Ben
+  observer: Chris
+  communications: Dee

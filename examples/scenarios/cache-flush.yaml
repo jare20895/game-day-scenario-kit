@@ -1,0 +1,24 @@
+# Synthetic game day scenario: the product-catalog cache is flushed in staging. Not from a real system.
+title: Catalog API survives a full cache flush
+hypothesis: When the catalog cache is emptied, requests fall through to the database; p95 latency rises but stays under 800 ms, and the cache hit ratio recovers above 90% within ten minutes.
+steady_state:
+  - {metric: catalog p95 latency, expected: "at most 300 ms", source: "dashboard: Catalog / latency"}
+  - {metric: cache hit ratio, expected: "at least 0.95", source: "dashboard: Catalog / cache"}
+  - {metric: database CPU, expected: "at most 60%", source: "dashboard: Catalog DB / CPU"}
+fault:
+  kind: cache-flush
+  target: staging catalog cache cluster
+  description: run FLUSHALL on the staging catalog cache once, then leave it to refill for 15 minutes
+blast_radius:
+  scope: staging catalog service and its database only; production cache is not reachable from the injector host
+  max_customers: 0
+duration_min: 15
+abort_criteria:
+  - catalog p95 latency above 2000 ms for two minutes
+  - database CPU above 90% for three minutes
+  - any error from a service outside the catalog
+roles:
+  facilitator: Iris
+  injector: Jon
+  observer: Kai
+  communications: Lea

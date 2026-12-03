@@ -1,0 +1,20 @@
+# Blank template. Replace each TODO. The validator refuses a scenario that still has placeholder text.
+title: TODO
+hypothesis: TODO
+steady_state:
+  - {metric: TODO, expected: TODO, source: TODO}
+fault:
+  kind: TODO
+  target: TODO
+  description: TODO
+blast_radius:
+  scope: TODO
+  max_customers: 0
+duration_min: 10
+abort_criteria:
+  - TODO
+roles:
+  facilitator: TODO
+  injector: TODO
+  observer: TODO
+  communications: TODO
